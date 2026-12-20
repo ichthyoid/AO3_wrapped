@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<title>AO3 Wrapped</title>
+ 
+<link rel="stylesheet" href="http://localhost:1313/sass/main.min.css">
+
+<link rel="font-liscense" href="http://localhost:1313/fonts/cmu_roman/sil-open-font-license.txt">
+
+<link rel="font-liscense" href="http://localhost:1313/fonts/league_spartan/sil-open-font-license.txt">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+
+<body>
+<div id="topbar">TRONGLED</div>
+
+<main>
+	
+<article>
+
+ <h1 id="ao3-wrapped">AO3 Wrapped</h1>
+<p><strong>In active development</strong></p>
+<p>Use <a href="/js/bookmarklet.js">bookmarklet code</a> for data collection. Clicking calculate will run <a href="/js/wrapped.js">this</a> javascript.</p>
+<div data>
+    <p>
+        <label for="target-year">Year:</label>
+        <input id="target-year"\>
+    </p>
+    <p>
+        <label for="work-data">Data:</label>
+        <textarea id="work-data" wrap="off" rows="5" cols="120" style="max-width:99%;min-width:99%;"></textarea>
+    </p>
+    <p>
+        <label for="aliases">Aliases (optional):</label>
+        <textarea id="aliases" wrap="off" rows="5" cols="120" style="max-width:99%;min-width:99%;"></textarea>
+    </p>
+    <p>
+        <button id="confirm" type="button">Calculate</button>
+    </p>
+    <p id="output-text"></p>
+    <canvas id="page-1" width="1080" height="1920" style="max-width:48%;display:none"></canvas>
+    <canvas id="page-2" width="1080" height="1920" style="max-width:48%;display:none"></canvas>
+    <canvas id="page-3" width="1080" height="1920" style="max-width:48%;display:none"></canvas>
+    <canvas id="page-4" width="1080" height="1920" style="max-width:48%;display:none"></canvas>
+    <script type="module" src="http://localhost:1313/js/wrapped.js"></script>
+</div>
+
+</article>
+</main>
+
+<footer>
+	<a href="https://trongled.com/">https://trongled.com/</a>
+	No Generative AI Used
+</footer>
+
+</body>
+</html>
