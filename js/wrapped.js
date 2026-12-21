@@ -116,6 +116,7 @@ button.addEventListener("click", function(){
         ctx.drawImage(img, x-width/2, y-height/2, width, height)
     };
 
+    // score linebreaks by how much space they leave
     function getBadness(widths, aspectRatio){
         //console.log(widths);
         let badness = 0;
@@ -128,20 +129,19 @@ button.addEventListener("click", function(){
             badness += Math.pow(idealLength - (lineLength / aspectRatio), 2);
         };
         return badness;
-        //console.log(1/widths.length);
-        //return widths.length;
     };
 
+    // recursively check all possible line breaks
     //lines are collections of word lengths corresponding to words on a single line
     // [[word1 length, word2 length],[word3 length]]
     function testLines(lines, words, aspectRatio){
-        //console.log(words);
+        //base case: all words have been assigned to lines
         if (words.length == 0){
-            //console.log(lines);
             return [lines, getBadness(lines, aspectRatio)];
         };
         let minLines = [];
         let minBadness = Infinity;
+        // test line breaks where the next line has one word, then two words, etc.
         for (let i=1; i<=words.length; i++){
             //move one word onto lines
             let [newLines, newBadness] = testLines(lines.concat([words.slice(0,i)]), words.slice(i), aspectRatio);
@@ -149,18 +149,19 @@ button.addEventListener("click", function(){
                 minLines = newLines;
                 minBadness = newBadness;
             };
-            //console.log(minLines);
         };
         return [minLines, minBadness];
     };
 
     //characters to split lines at and their penalties
-    const splitChars = new Map();
+    /*const splitChars = new Map();
     splitChars.set(" ", 1.1)
     splitChars.set("/", 1);
     splitChars.set("-", 1);
     splitChars.set(":", 1);
-    const splitCharsRegex = / |\/|-|:/;
+    splitChars.set(")", 1);
+    splitChars.set("(", 1);*/
+    const splitCharsRegex = / |\/|-|:|[^ ]\([^)]|\)/;
 
     function textBox(ctx, x, y, width, height, text, fill, breakLines = true){
         // store current fill color
@@ -196,9 +197,7 @@ button.addEventListener("click", function(){
                 boxes.push(text);
                 spacers.push("");
             };
-            //console.log(boxes);
-            //console.log(spacers);
-
+            
             // get length of each word
             let widths = [];
             for (const box of boxes){
@@ -212,17 +211,16 @@ button.addEventListener("click", function(){
             let splitText = [];
             for (const line of splitLines){
                 const lineWords = boxes.slice(0, line.length);
-                console.log(lineWords);
+                //console.log(lineWords);
                 let lineText = "";
                 for (const word of lineWords){
-                    lineText += word
+                    lineText += word;
                     const spacer = spacers.shift();
                     if (spacer == " "){
                         lineText += " ";
                     };
                 };
-                splitText.push(lineText);
-                //splitText.push(.join(" "));
+                splitText.push(lineText.trim());
                 boxes = boxes.slice(line.length);
             };
             text = splitText.join("\n");
