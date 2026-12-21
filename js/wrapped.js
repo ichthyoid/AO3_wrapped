@@ -132,7 +132,7 @@ button.addEventListener("click", function(){
         //return widths.length;
     };
 
-    //bins are collections of line lengths corresponding to words on a single line
+    //lines are collections of word lengths corresponding to words on a single line
     // [[word1 length, word2 length],[word3 length]]
     function testLines(lines, words, aspectRatio){
         //console.log(words);
@@ -154,6 +154,14 @@ button.addEventListener("click", function(){
         return [minLines, minBadness];
     };
 
+    //characters to split lines at and their penalties
+    const splitChars = new Map();
+    splitChars.set(" ", 1.1)
+    splitChars.set("/", 1);
+    splitChars.set("-", 1);
+    splitChars.set(":", 1);
+    const splitCharsRegex = / |\/|-|:/;
+
     function textBox(ctx, x, y, width, height, text, fill, breakLines = true){
         // store current fill color
         let prevFill = ctx.fillStyle;
@@ -166,27 +174,55 @@ button.addEventListener("click", function(){
         ctx.textBaseline = "middle";
         if (breakLines){
             fontSize(ctx, 1);
-            //const splitChars = new Map();
-            //splitChars.add(" ", 1.1);
-            //splitChars.add("/", 1);
-            //splitChars.add("-", 1);
-            //splitChars.add(":", 1);
+            
             // split text into words
             //let boxes = String(text).split(/ |\//g);
-            let boxes = String(text).split(" ");
+            //let boxes = String(text).split(" ");
+            let boxes = [];
+            let spacers = [];
+            let nextSplit = text.search(splitCharsRegex);
+            while (nextSplit != -1) {
+                if (text.charAt(nextSplit) == " "){
+                    boxes.push(text.slice(0, nextSplit));
+                } else {
+                    boxes.push(text.slice(0, nextSplit+1));
+                };
+                spacers.push(text.slice(nextSplit,nextSplit+1));
+                text = text.slice(nextSplit+1);
+                nextSplit = text.search(splitCharsRegex);
+            };
+            
+            if (text != ""){
+                boxes.push(text);
+                spacers.push("");
+            };
+            //console.log(boxes);
+            //console.log(spacers);
+
             // get length of each word
             let widths = [];
             for (const box of boxes){
                 widths.push(ctx.measureText(box).width);
             };
             // looking for way to split text with lowest badness
-            console.log(text);
+            //console.log(text);
             let [splitLines, badness] = testLines([], widths, width/height);
-            console.log("best:")
-            console.log(splitLines);
+            //console.log("best:")
+            //console.log(splitLines);
             let splitText = [];
             for (const line of splitLines){
-                splitText.push(boxes.slice(0, line.length).join(" "));
+                const lineWords = boxes.slice(0, line.length);
+                console.log(lineWords);
+                let lineText = "";
+                for (const word of lineWords){
+                    lineText += word
+                    const spacer = spacers.shift();
+                    if (spacer == " "){
+                        lineText += " ";
+                    };
+                };
+                splitText.push(lineText);
+                //splitText.push(.join(" "));
                 boxes = boxes.slice(line.length);
             };
             text = splitText.join("\n");
