@@ -12,103 +12,52 @@ button.addEventListener("click", function(){
         ctx.drawImage(img, x-width/2, y-height/2, width, height)
     };
 
-    // score linebreaks by how much space they leave
-     function getBadness(widths, aspectRatio){
-        //console.log(widths);
-        let badness = 0;
-        let idealLength = widths.length;
-        for (const line of widths){
-            let lineLength = 0;
-            for (const width of line){
-                lineLength += width;
-            };
-            badness += Math.pow(idealLength - (lineLength / aspectRatio), 2);
-        };
-        //console.log(badness);
-        return badness;
-    };
-
-   function getBadnessNew(lines, badnessScores, minBadness, aspectRatio){
-        //console.log(lines);
-        let badness = 0;
-        let idealLength = lines.length;
-        for (const line of lines){
-            let lineLength = 0;
-            if (badnessScores.has(line)){
-                badness += badnessScores.get(line);
-            } else {
-                for (const width of line){
-                    lineLength += width;
+    function shortest(words, wordWidths, lineWidth){
+        let count = wordWidths.length;
+        let offsets = [0];
+        for (const wordWidth of wordWidths){
+            offsets.push(offsets.at(-1) +wordWidth);
+        }
+        let minima = [0].concat(Array(count).fill(Infinity));
+        let breaks = Array(count + 1).fill(0);
+        for (let i=0; i<count; i++){
+            let j = i+1;
+            while (j<= count){
+                let w = offsets[j] - offsets[i] + j-i-1;
+                if (w>lineWidth){
+                    break;
                 };
-                let lineBadness = Math.pow(idealLength - (lineLength / aspectRatio), 2);
-                badnessScores.set(line, lineBadness);
-                badness += lineBadness;
-            };
-            if (badness > minBadness){
-                return Infinity;
+                let cost = minima[i] + Math.pow(lineWidth-w,2);
+                if (cost < minima[j]){
+                    minima[j] = cost;
+                    breaks[j] = i;
+                }
+                j += 1;
             };
         };
-        //console.log(badness);
-        return badness;
+        let lines = [];
+        let j = count;
+        while (j>0){
+            let i = breaks[j];
+            lines.push(words.slice(i,j).join(" "));
+            j = i;
+        }
+        return lines.reverse();
     };
 
-    // recursively check all possible line breaks
-    //lines are collections of word lengths corresponding to words on a single line
-    // [[word1 length, word2 length],[word3 length]]
-    function testLines(lines, words, aspectRatio){
-        //base case: all words have been assigned to lines
-        if (words.length == 0){
-            return [lines, getBadness(lines, aspectRatio)];
-        };
-        let minLines = [];
-        let minBadness = Infinity;
-        // test line breaks where the next line has one word, then two words, etc.
-        for (let i=1; i<=words.length; i++){
-            //move one word onto lines
-            let [newLines, newBadness] = testLines(lines.concat([words.slice(0,i)]), words.slice(i), aspectRatio);
-            if (newBadness < minBadness){
-                minLines = newLines;
-                minBadness = newBadness;
-            };
-        };
-        return [minLines, minBadness];
-    };
-
-    function testLinesNew(words, aspectRatio){
-        let minLines = [];
-        let minBadness = Infinity;
-        // for each number of line breaks
-        for (let numLines=1; numLines<words.length + 1; numLines++){
-            let badnessScores = new Map();
-            let tempWords = words;
-            let [newLines, newBadness] = testNLines([], tempWords, numLines-1, badnessScores, minBadness, aspectRatio);
-            //console.log(newBadness);
-            if (newBadness < minBadness){
-                minLines = newLines;
-                minBadness = newBadness;
-            } else {
+    function testLinesGood(words, wordWidths, width, height){
+        let lines = [];
+        let size;
+        console.log(wordWidths);
+        for (size=1;size<height;size+=1){
+            let newLines = shortest(words, wordWidths, width/size);
+            if ((1+newLines.length) * size>height){
                 break;
-            };
+            }
+            lines = newLines;
         };
-        return [minLines, minBadness];
-    };
-
-    function testNLines(lines, words, remainingBreaks, badnessScores, minBadness, aspectRatio){
-        let minLines = [];
-
-        if (words.length == 0){
-            return [lines, getBadnessNew(lines, badnessScores, minBadness, aspectRatio)];
-        } else if (remainingBreaks == 0){
-            return [lines.concat([words]), getBadnessNew(lines.concat([words]), badnessScores, minBadness, aspectRatio)];
-        };
-        for (let i=1; i<=words.length-remainingBreaks; i++){
-            let [newLines, newBadness] = testNLines(lines.concat([words.slice(0,i)]), words.slice(i), remainingBreaks-1, badnessScores, minBadness, aspectRatio);
-            if (newBadness < minBadness){
-                minLines = newLines;
-                minBadness = newBadness;
-            };
-        };
-        return [minLines, minBadness];
+        
+        return [lines, size-1];
     };
 
     //characters to split lines at and their penalties
@@ -131,6 +80,8 @@ button.addEventListener("click", function(){
         }
         ctx.fillStyle = prevFill;
         ctx.textBaseline = "middle";
+        let textLines;
+        let size;
         if (breakLines){
             fontSize(ctx, 1);
             
@@ -163,47 +114,26 @@ button.addEventListener("click", function(){
             };
             // looking for way to split text with lowest badness
             //console.log(text);
-            let splitLines;
-            let badness;
-            if (newAlgorithm) {
-                console.time('newAlgorithm');
-                [splitLines, badness] = testLinesNew(widths, width/height);
-                console.timeEnd('newAlgorithm');
-            } else {
-                console.time('oldAlgorithm');
-                [splitLines, badness] = testLines([], widths, width/height);
-                console.timeEnd('oldAlgorithm');
+            [textLines, size] = testLinesGood(boxes, widths, width, height);
+            fontSize(ctx, size);
+        } else {
+            size = Math.min(height / textLines.length, height * (width / maxWidth));
+            // draw text
+            fontSize(ctx, height);
+            textLines = String(text).split("\n");
+            let maxWidth = 0;
+            for (const line of textLines){
+                const lineSize = ctx.measureText(line);
+                maxWidth = Math.max(maxWidth, lineSize.width);
+            
             };
-            //console.log("best:")
-            //console.log(splitLines);
-            let splitText = [];
-            for (const line of splitLines){
-                const lineWords = boxes.slice(0, line.length);
-                //console.log(lineWords);
-                let lineText = "";
-                for (const word of lineWords){
-                    lineText += word;
-                    const spacer = spacers.shift();
-                    if (spacer == " "){
-                        lineText += " ";
-                    };
-                };
-                splitText.push(lineText.trim());
-                boxes = boxes.slice(line.length);
-            };
-            text = splitText.join("\n");
-
+            fontSize(ctx, size);
+        
         };
-        // draw text
-        fontSize(ctx, height);
-        let textLines = String(text).split("\n");
-        let maxWidth = 0;
-        for (const line of textLines){
-            const lineSize = ctx.measureText(line);
-            maxWidth = Math.max(maxWidth, lineSize.width);
-        };
-        const size = Math.min(height / textLines.length, height * (width / maxWidth));
-        fontSize(ctx, size);
+        
+        
+        console.log(size);
+            console.log(textLines);
         for (const [index, line] of textLines.entries()){
             const lineSize = ctx.measureText(line);
             //ctx.fillText(line, x - lineSize.width/2, y + height - size * index - lineSize.actualBoundingBoxAscent - lineSize.actualBoundingBoxDescent);
