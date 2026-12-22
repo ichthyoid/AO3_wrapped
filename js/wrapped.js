@@ -378,13 +378,13 @@ button.addEventListener("click", function(){
 
             //top 4 tags
             page4.fillStyle = red;
-            textBox(page4, 700, 400, 600, 150, summary.get("tags")[0][0], showBounds);
+            textBox(page4, 740, 470, 600, 150, summary.get("tags")[0][0], showBounds);
             textBox(page4, 800, 880, 500, 100, summary.get("tags")[1][0], showBounds);
             textBox(page4, 750, 1170, 500, 100, summary.get("tags")[2][0], showBounds);
             textBox(page4, 600, 1420, 500, 100, summary.get("tags")[3][0], showBounds);
             //top 4 tags, number of fics
             page4.fillStyle = "black";
-            textBox(page4, 700, 510, 500, 50, summary.get("tags")[0][1] + " fics", showBounds, false);
+            textBox(page4, 740, 580, 500, 50, summary.get("tags")[0][1] + " fics", showBounds, false);
             textBox(page4, 800, 970, 500, 50, summary.get("tags")[1][1] + " fics", showBounds, false);
             textBox(page4, 750, 1260, 500, 50, summary.get("tags")[2][1] + " fics", showBounds, false);
             textBox(page4, 600, 1500, 500, 50, summary.get("tags")[3][1] + " fics", showBounds, false);
