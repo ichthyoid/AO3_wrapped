@@ -42,7 +42,7 @@ button.addEventListener("click", function(){
                     workDataAliased.add(entry);
                 };
             };
-            work[colNum] = workDataAliased.keys().join(",");
+            work[colNum] = Array.from(workDataAliased.keys()).join(",");
             return work;
         });
     };
