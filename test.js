@@ -12,11 +12,13 @@ button.addEventListener("click", function(){
         ctx.drawImage(img, x-width/2, y-height/2, width, height)
     };
 
-    function shortest(words, wordWidths, size, lineWidth){
+    function shortest(words, wordWidths, spacers, spacerWidths, size, lineWidth){
         let count = wordWidths.length;
         let offsets = [0];
-        for (const wordWidth of wordWidths){
-            offsets.push(offsets.at(-1) + (wordWidth*size));
+        spacerWidths.push(0);
+        spacers.push("");
+        for (let k=0; k<count;k++){
+            offsets.push(offsets.at(-1) + ((wordWidths[k] + spacerWidths[k])*size));
         };
         let minima = [0].concat(Array(count).fill(Infinity));
         let breaks = Array(count + 1).fill(0);
@@ -39,20 +41,25 @@ button.addEventListener("click", function(){
         let j = count;
         while (j>0){
             let i = breaks[j];
-            lines.push(words.slice(i,j).join(""));
+            let line = "";
+            for (let l=i;l<j-1;l++){
+                line += words[l] + spacers[l];
+            };
+            line += words[j-1];
+            console.log(line);
+            lines.push(line);
+            //lines.push(words.slice(i,j).join(""));
             j = i;
         }
         return lines.reverse();
     };
 
-    function testLinesGood(words, wordWidths, width, height){
-        console.log(width);
-        console.log(height);
+    function testLinesGood(words, wordWidths, spacers, spacerWidths, width, height){
         let lines = [];
         let size;
         for (size=1;size<height;size+=1){
-            let newLines = shortest(words, wordWidths, size, width);
-            console.log(newLines.length * size);
+            let newLines = shortest(words, wordWidths, spacers, spacerWidths, size, width);
+            //console.log(newLines.length * size);
             if (newLines.length * size>height || newLines.length < lines.length){
                 break;
             }
@@ -92,11 +99,7 @@ button.addEventListener("click", function(){
             let spacers = [];
             let nextSplit = text.search(splitCharsRegex);
             while (nextSplit != -1) {
-                if (text.charAt(nextSplit) == " "){
-                    words.push(text.slice(0, nextSplit));
-                } else {
-                    words.push(text.slice(0, nextSplit+1));
-                };
+                words.push(text.slice(0, nextSplit));
                 spacers.push(text.slice(nextSplit,nextSplit+1));
                 text = text.slice(nextSplit+1);
                 nextSplit = text.search(splitCharsRegex);
@@ -108,11 +111,23 @@ button.addEventListener("click", function(){
             //console.log(words);
             //console.log(spacers);
             // get length of each word
-            let widths = [];
+            let wordWidths = [];
+            let spacerWidths = [];
             for (const word of words){
-                widths.push(ctx.measureText(word).width);
+                wordWidths.push(ctx.measureText(word).width);
             };
-            textLines = testLinesGood(words, widths, width, height);
+            const spacerMap = new Map();
+            spacerMap.set(" ", ctx.measureText(" ").width);
+            for (const spacer of spacers){
+                if (spacerMap.has(spacer)){
+                    spacerWidths.push(spacerMap.get(spacer));
+                } else {
+                    let spacerWidth = ctx.measureText(spacer).width;
+                    spacerMap.set(spacer, spacerWidth);
+                    spacerWidths.push(spacerWidth);
+                };
+            };
+            textLines = testLinesGood(words, wordWidths, spacers, spacerWidths, width, height);
         } else {
             textLines = String(text).split("\n");
         };
