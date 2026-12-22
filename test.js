@@ -12,12 +12,12 @@ button.addEventListener("click", function(){
         ctx.drawImage(img, x-width/2, y-height/2, width, height)
     };
 
-    function shortest(words, wordWidths, lineWidth){
+    function shortest(words, wordWidths, size, lineWidth){
         let count = wordWidths.length;
         let offsets = [0];
         for (const wordWidth of wordWidths){
-            offsets.push(offsets.at(-1) +wordWidth);
-        }
+            offsets.push(offsets.at(-1) + (wordWidth*size));
+        };
         let minima = [0].concat(Array(count).fill(Infinity));
         let breaks = Array(count + 1).fill(0);
         for (let i=0; i<count; i++){
@@ -39,25 +39,26 @@ button.addEventListener("click", function(){
         let j = count;
         while (j>0){
             let i = breaks[j];
-            lines.push(words.slice(i,j).join(" "));
+            lines.push(words.slice(i,j).join(""));
             j = i;
         }
         return lines.reverse();
     };
 
     function testLinesGood(words, wordWidths, width, height){
+        console.log(width);
+        console.log(height);
         let lines = [];
         let size;
-        console.log(wordWidths);
         for (size=1;size<height;size+=1){
-            let newLines = shortest(words, wordWidths, width/size);
-            if ((1+newLines.length) * size>height){
+            let newLines = shortest(words, wordWidths, size, width);
+            console.log(newLines.length * size);
+            if (newLines.length * size>height || newLines.length < lines.length){
                 break;
             }
             lines = newLines;
         };
-        
-        return [lines, size-1];
+        return lines;
     };
 
     //characters to split lines at and their penalties
@@ -81,21 +82,20 @@ button.addEventListener("click", function(){
         ctx.fillStyle = prevFill;
         ctx.textBaseline = "middle";
         let textLines;
-        let size;
         if (breakLines){
             fontSize(ctx, 1);
             
             // split text into words
-            //let boxes = String(text).split(/ |\//g);
-            //let boxes = String(text).split(" ");
-            let boxes = [];
+            //let words = String(text).split(/ |\//g);
+            //let words = String(text).split(" ");
+            let words = [];
             let spacers = [];
             let nextSplit = text.search(splitCharsRegex);
             while (nextSplit != -1) {
                 if (text.charAt(nextSplit) == " "){
-                    boxes.push(text.slice(0, nextSplit));
+                    words.push(text.slice(0, nextSplit));
                 } else {
-                    boxes.push(text.slice(0, nextSplit+1));
+                    words.push(text.slice(0, nextSplit+1));
                 };
                 spacers.push(text.slice(nextSplit,nextSplit+1));
                 text = text.slice(nextSplit+1);
@@ -103,37 +103,28 @@ button.addEventListener("click", function(){
             };
             
             if (text != ""){
-                boxes.push(text);
-                spacers.push("");
+                words.push(text);
             };
-            
+            //console.log(words);
+            //console.log(spacers);
             // get length of each word
             let widths = [];
-            for (const box of boxes){
-                widths.push(ctx.measureText(box).width);
+            for (const word of words){
+                widths.push(ctx.measureText(word).width);
             };
-            // looking for way to split text with lowest badness
-            //console.log(text);
-            [textLines, size] = testLinesGood(boxes, widths, width, height);
-            fontSize(ctx, size);
+            textLines = testLinesGood(words, widths, width, height);
         } else {
-            size = Math.min(height / textLines.length, height * (width / maxWidth));
-            // draw text
-            fontSize(ctx, height);
             textLines = String(text).split("\n");
-            let maxWidth = 0;
-            for (const line of textLines){
-                const lineSize = ctx.measureText(line);
-                maxWidth = Math.max(maxWidth, lineSize.width);
-            
-            };
-            fontSize(ctx, size);
-        
         };
-        
-        
-        console.log(size);
-            console.log(textLines);
+        // draw text
+        fontSize(ctx, height);
+        let maxWidth = 0;
+        for (const line of textLines){
+            const lineSize = ctx.measureText(line);
+            maxWidth = Math.max(maxWidth, lineSize.width);
+        };
+        let size = Math.min(height / textLines.length, height * (width / maxWidth));
+        fontSize(ctx, size);
         for (const [index, line] of textLines.entries()){
             const lineSize = ctx.measureText(line);
             //ctx.fillText(line, x - lineSize.width/2, y + height - size * index - lineSize.actualBoundingBoxAscent - lineSize.actualBoundingBoxDescent);
@@ -171,6 +162,6 @@ button.addEventListener("click", function(){
         const page2 = createPage("page-2");
 
         page2.fillStyle = "black";
-        textBox(page2, 540, 1080, 800, 1500, test_text, showBounds, true, true);
+        textBox(page2, 540, 1080, 800, 600, test_text, showBounds, true, true);
     });
 });
