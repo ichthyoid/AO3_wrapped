@@ -28,7 +28,7 @@ button.addEventListener("click", function(){
         return badness;
     };
 
-   function getBadnessNew(lines, badnessScores, aspectRatio){
+   function getBadnessNew(lines, badnessScores, minBadness, aspectRatio){
         //console.log(lines);
         let badness = 0;
         let idealLength = lines.length;
@@ -43,6 +43,9 @@ button.addEventListener("click", function(){
                 let lineBadness = Math.pow(idealLength - (lineLength / aspectRatio), 2);
                 badnessScores.set(line, lineBadness);
                 badness += lineBadness;
+            };
+            if (badness > minBadness){
+                return Infinity;
             };
         };
         //console.log(badness);
@@ -78,7 +81,7 @@ button.addEventListener("click", function(){
         for (let numLines=1; numLines<words.length + 1; numLines++){
             let badnessScores = new Map();
             let tempWords = words;
-            let [newLines, newBadness] = testNLines([], tempWords, numLines-1, badnessScores, aspectRatio);
+            let [newLines, newBadness] = testNLines([], tempWords, numLines-1, badnessScores, minBadness, aspectRatio);
             //console.log(newBadness);
             if (newBadness < minBadness){
                 minLines = newLines;
@@ -90,17 +93,16 @@ button.addEventListener("click", function(){
         return [minLines, minBadness];
     };
 
-    function testNLines(lines, words, remainingBreaks, badnessScores, aspectRatio){
+    function testNLines(lines, words, remainingBreaks, badnessScores, minBadness, aspectRatio){
         let minLines = [];
-        let minBadness = Infinity;
 
         if (words.length == 0){
-            return [lines, getBadnessNew(lines, badnessScores, aspectRatio)];
+            return [lines, getBadnessNew(lines, badnessScores, minBadness, aspectRatio)];
         } else if (remainingBreaks == 0){
-            return [lines.concat([words]), getBadnessNew(lines.concat([words]), badnessScores, aspectRatio)];
+            return [lines.concat([words]), getBadnessNew(lines.concat([words]), badnessScores, minBadness, aspectRatio)];
         };
         for (let i=1; i<=words.length-remainingBreaks; i++){
-            let [newLines, newBadness] = testNLines(lines.concat([words.slice(0,i)]), words.slice(i), remainingBreaks-1, badnessScores, aspectRatio);
+            let [newLines, newBadness] = testNLines(lines.concat([words.slice(0,i)]), words.slice(i), remainingBreaks-1, badnessScores, minBadness, aspectRatio);
             if (newBadness < minBadness){
                 minLines = newLines;
                 minBadness = newBadness;
@@ -231,10 +233,10 @@ button.addEventListener("click", function(){
         const red = "rgba(151,0,0)"
 
         //page 1
-        const page1 = createPage("page-1");
+        //const page1 = createPage("page-1");
 
-        page1.fillStyle = "black";
-        textBox(page1, 540, 1080, 800, 1500, test_text, showBounds);
+        //page1.fillStyle = "black";
+        //textBox(page1, 540, 1080, 800, 1500, test_text, showBounds);
         //page 2
         const page2 = createPage("page-2");
 
