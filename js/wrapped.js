@@ -117,34 +117,57 @@ button.addEventListener("click", function(){
     };
 
     // score linebreaks by how much space they leave
-    function getBadness(widths, aspectRatio){
-        //console.log(widths);
+    function getBadnessNew(lines, badnessScores, minBadness, aspectRatio){
         let badness = 0;
-        let idealLength = widths.length;
-        for (const line of widths){
+        let idealLength = lines.length;
+        for (const line of lines){
             let lineLength = 0;
-            for (const width of line){
-                lineLength += width;
+            if (badnessScores.has(line)){
+                badness += badnessScores.get(line);
+            } else {
+                for (const width of line){
+                    lineLength += width;
+                };
+                let lineBadness = Math.pow(idealLength - (lineLength / aspectRatio), 2);
+                badnessScores.set(line, lineBadness);
+                badness += lineBadness;
             };
-            badness += Math.pow(idealLength - (lineLength / aspectRatio), 2);
+            if (badness > minBadness){
+                return Infinity;
+            };
         };
         return badness;
     };
-
-    // recursively check all possible line breaks
-    //lines are collections of word lengths corresponding to words on a single line
-    // [[word1 length, word2 length],[word3 length]]
-    function testLines(lines, words, aspectRatio){
-        //base case: all words have been assigned to lines
-        if (words.length == 0){
-            return [lines, getBadness(lines, aspectRatio)];
-        };
+    // try to split a textbox into lines
+    // VERY SLOW - dies after like 30 words rip
+    function testLinesNew(words, aspectRatio){
         let minLines = [];
         let minBadness = Infinity;
-        // test line breaks where the next line has one word, then two words, etc.
-        for (let i=1; i<=words.length; i++){
-            //move one word onto lines
-            let [newLines, newBadness] = testLines(lines.concat([words.slice(0,i)]), words.slice(i), aspectRatio);
+        // for each number of line breaks
+        for (let numLines=1; numLines<words.length + 1; numLines++){
+            let badnessScores = new Map();
+            let tempWords = words;
+            let [newLines, newBadness] = testNLines([], tempWords, numLines-1, badnessScores, minBadness, aspectRatio);
+            //console.log(newBadness);
+            if (newBadness < minBadness){
+                minLines = newLines;
+                minBadness = newBadness;
+            } else {
+                break;
+            };
+        };
+        return minLines;
+    };
+    function testNLines(lines, words, remainingBreaks, badnessScores, minBadness, aspectRatio){
+        let minLines = [];
+
+        if (words.length == 0){
+            return [lines, getBadnessNew(lines, badnessScores, minBadness, aspectRatio)];
+        } else if (remainingBreaks == 0){
+            return [lines.concat([words]), getBadnessNew(lines.concat([words]), badnessScores, minBadness, aspectRatio)];
+        };
+        for (let i=1; i<=words.length-remainingBreaks; i++){
+            let [newLines, newBadness] = testNLines(lines.concat([words.slice(0,i)]), words.slice(i), remainingBreaks-1, badnessScores, minBadness, aspectRatio);
             if (newBadness < minBadness){
                 minLines = newLines;
                 minBadness = newBadness;
@@ -205,7 +228,7 @@ button.addEventListener("click", function(){
             };
             // looking for way to split text with lowest badness
             //console.log(text);
-            let [splitLines, badness] = testLines([], widths, width/height);
+            let splitLines = testLinesNew(widths, width/height);
             //console.log("best:")
             //console.log(splitLines);
             let splitText = [];
