@@ -116,10 +116,6 @@ button.addEventListener("click", function(){
         ctx.drawImage(img, x-width/2, y-height/2, width, height)
     };
 
-    function centeredImage(ctx, img, x, y, width, height){
-        ctx.drawImage(img, x-width/2, y-height/2, width, height)
-    };
-
     function shortest(words, wordWidths, spacers, spacerWidths, size, lineWidth){
         let count = wordWidths.length;
         let offsets = [0];
