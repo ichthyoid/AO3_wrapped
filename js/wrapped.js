@@ -116,7 +116,6 @@ button.addEventListener("click", function(){
         ctx.drawImage(img, x-width/2, y-height/2, width, height)
     };
 
-<<<<<<< HEAD
     function centeredImage(ctx, img, x, y, width, height){
         ctx.drawImage(img, x-width/2, y-height/2, width, height)
     };
@@ -144,63 +143,6 @@ button.addEventListener("click", function(){
                     breaks[j] = i;
                 }
                 j += 1;
-=======
-    // score linebreaks by how much space they leave
-    function getBadnessNew(lines, badnessScores, minBadness, aspectRatio){
-        let badness = 0;
-        let idealLength = lines.length;
-        for (const line of lines){
-            let lineLength = 0;
-            if (badnessScores.has(line)){
-                badness += badnessScores.get(line);
-            } else {
-                for (const width of line){
-                    lineLength += width;
-                };
-                let lineBadness = Math.pow(idealLength - (lineLength / aspectRatio), 2);
-                badnessScores.set(line, lineBadness);
-                badness += lineBadness;
-            };
-            if (badness > minBadness){
-                return Infinity;
-            };
-        };
-        return badness;
-    };
-    // try to split a textbox into lines
-    // VERY SLOW - dies after like 30 words rip
-    function testLinesNew(words, aspectRatio){
-        let minLines = [];
-        let minBadness = Infinity;
-        // for each number of line breaks
-        for (let numLines=1; numLines<words.length + 1; numLines++){
-            let badnessScores = new Map();
-            let tempWords = words;
-            let [newLines, newBadness] = testNLines([], tempWords, numLines-1, badnessScores, minBadness, aspectRatio);
-            //console.log(newBadness);
-            if (newBadness < minBadness){
-                minLines = newLines;
-                minBadness = newBadness;
-            } else {
-                break;
-            };
-        };
-        return minLines;
-    };
-    function testNLines(lines, words, remainingBreaks, badnessScores, minBadness, aspectRatio){
-        let minLines = [];
-
-        if (words.length == 0){
-            return [lines, getBadnessNew(lines, badnessScores, minBadness, aspectRatio)];
-        } else if (remainingBreaks == 0){
-            return [lines.concat([words]), getBadnessNew(lines.concat([words]), badnessScores, minBadness, aspectRatio)];
-        };
-        for (let i=1; i<=words.length-remainingBreaks; i++){
-            let [newLines, newBadness] = testNLines(lines.concat([words.slice(0,i)]), words.slice(i), remainingBreaks-1, badnessScores, minBadness, aspectRatio);
-            if (newBadness < minBadness){
-                minLines = newLines;
-                minBadness = newBadness;
->>>>>>> efa683f941c24e9418ad180605380ac4dc4571ea
             };
         };
         let lines = [];
@@ -276,7 +218,6 @@ button.addEventListener("click", function(){
             for (const word of words){
                 wordWidths.push(ctx.measureText(word).width);
             };
-<<<<<<< HEAD
             const spacerMap = new Map();
             spacerMap.set(" ", ctx.measureText(" ").width);
             for (const spacer of spacers){
@@ -286,24 +227,6 @@ button.addEventListener("click", function(){
                     let spacerWidth = ctx.measureText(spacer).width;
                     spacerMap.set(spacer, spacerWidth);
                     spacerWidths.push(spacerWidth);
-=======
-            // looking for way to split text with lowest badness
-            //console.log(text);
-            let splitLines = testLinesNew(widths, width/height);
-            //console.log("best:")
-            //console.log(splitLines);
-            let splitText = [];
-            for (const line of splitLines){
-                const lineWords = boxes.slice(0, line.length);
-                //console.log(lineWords);
-                let lineText = "";
-                for (const word of lineWords){
-                    lineText += word;
-                    const spacer = spacers.shift();
-                    if (spacer == " "){
-                        lineText += " ";
-                    };
->>>>>>> efa683f941c24e9418ad180605380ac4dc4571ea
                 };
             };
             textLines = testLines(words, wordWidths, spacers, spacerWidths, width, height);
