@@ -63,6 +63,8 @@ function shortest(words, wordWidths, spacers, spacerWidths, size, lineWidth){
     return lines.reverse();
 };
 
+// #TEXT FUNCTIONS
+
 // find best font size and line breaks to fit text into a box
 function fitLines(words, wordWidths, spacers, spacerWidths, width, height){
     let lines = [];
@@ -123,8 +125,8 @@ function textBox(ctx, x, y, width, height, text, fill, breakLines = true){
     let prevFill = ctx.fillStyle;
     // box to preview area text may take up
     if (fill) {
-        ctx.fillStyle = "gray";
-        ctx.fillRect(x - width/2, y - height/2, width, height);
+        ctx.strokeStyle = "gray";
+        ctx.strokeRect(x - width/2, y - height/2, width, height);
     }
     ctx.fillStyle = prevFill;
     ctx.textBaseline = "middle";
@@ -146,9 +148,136 @@ function textBox(ctx, x, y, width, height, text, fill, breakLines = true){
     fontSize(ctx, size);
     for (const [index, line] of textLines.entries()){
         const lineSize = ctx.measureText(line);
-        //ctx.fillText(line, x - lineSize.width/2, y + height - size * index - lineSize.actualBoundingBoxAscent - lineSize.actualBoundingBoxDescent);
-        //ctx.fillText(line, x - lineSize.width/2, y + height/2 - size * index - (height-(size*textLines.length))/2);
         ctx.fillText(line, x - lineSize.width/2, y - size * (textLines.length/2 - index - 1/2));
+    };
+};
+
+// #LAYOUTS
+// define a series of boxes and their relationships and find how best to display them
+class Layout {
+    fontSize;
+    layoutHeight;
+    boxes = [];
+    constructor(ctx, x, y, width, height, splitCharsRegex, showBounds = false) {
+        this.ctx = ctx;
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.splitCharsRegex = splitCharsRegex;
+        this.showBounds = showBounds;
+    };
+    getBoxes(){
+        return this.boxes;
+    };
+    // add a spacing box
+    addBox(height, xOffset=0, stretch=0){
+        const box = new layoutBox(this.ctx, xOffset, this.width, height, this.showBounds, stretch);
+        this.boxes.push(box);
+    };
+    // add a text box
+    addText(text, width = this.width, xOffset=0, relativeSize = 1, splitCharsRegex = this.splitCharsRegex){
+        const textBox = new layoutText(this.ctx, width, text, xOffset, splitCharsRegex, relativeSize, this.showBounds);
+        this.boxes.push(textBox);
+    };
+    // get best layout
+    calculateLayout(){
+        // get best font size for each textbox
+        for (let size=1;size<this.height;size++){
+            let totalHeight = 0;
+            for (const box of this.boxes){
+                totalHeight += box.getHeight(size);
+            };
+            if (totalHeight>this.height){
+                break;
+            };
+            this.layoutHeight = totalHeight;
+            this.fontSize = size;
+        };
+        // translate heights into actual coordinates
+        let slack = this.height - this.layoutHeight;
+        let spacing = slack/(this.boxes.length);
+        let currentY = this.y - (this.height/2) + spacing/2;
+        for (const box of this.boxes){
+            box.setCoords(this.x, currentY + box.height/2);
+            currentY += box.height + spacing;
+        };
+    };
+    // draw all boxes
+    draw(){
+        if (this.showBounds){
+            this.ctx.strokeRect(this.x - this.width/2, this.y - this.height/2, this.width, this.height);
+        };
+        for (const box of this.boxes){
+            box.draw();
+        };
+    };
+};
+
+// blank box in layout for spacing
+class layoutBox {
+    x;
+    y;
+    constructor(ctx, xOffset, width, height, showBounds, stretch){
+        this.ctx = ctx;
+        this.xOffset = xOffset;
+        this.width = width;
+        this.height = height;
+        this.showBounds = showBounds;
+        this.stretch = stretch;
+    };
+    getHeight(size){
+        return this.height;
+    };
+    setCoords(x, y){
+        this.x = x + this.xOffset;
+        this.y = y;
+    };
+    getCoords(){
+        return [this.x, this.y];
+    };
+    draw(){
+        if (this.showBounds){
+            let oldFill = this.ctx.fillStyle;
+            this.ctx.fillStyle = "gray";
+            this.ctx.fillRect(this.x - this.width/2, this.y - this.height/2, this.width, this.height);
+            this.ctx.fillStyle = oldFill;
+        };
+    };
+};
+
+// text box in layout
+class layoutText {
+    x;
+    y;
+    height;
+    testHeight;
+    lines;
+    testLines;
+    constructor(ctx, width, text, xOffset, splitCharsRegex, relativeSize, showBounds){
+        this.ctx = ctx;
+        this.width = width;
+        [this.words, this.wordWidths, this.spacers, this.spacerWidths] = splitIntoWords(ctx, text, splitCharsRegex);
+        this.xOffset = xOffset;
+        this.relativeSize = relativeSize;
+        this.showBounds = showBounds;
+    }
+    getHeight(baseFontSize){
+        this.lines = this.testLines;
+        this.testLines = shortest(this.words, this.wordWidths, this.spacers, this.spacerWidths, baseFontSize * this.relativeSize, this.width);
+        this.height = this.testHeight;
+        this.testHeight = this.testLines.length * baseFontSize * this.relativeSize;
+        return this.testHeight;
+    };
+    setCoords(x, y){
+        this.x = x + this.xOffset;
+        this.y = y;
+    };
+    getCoords(){
+        return [this.x, this.y];
+    };
+    draw(){
+        textBox(this.ctx, this.x, this.y, this.width, this.height, this.lines.join("\n"), this.showBounds, false);
     };
 };
 
@@ -170,7 +299,7 @@ function createPage(pageId, width=1080, height=1920){
     const page = p.getContext("2d");
     
     //background
-    page.fillStyle = "black";
+    page.fillStyle = "white";
     page.fillRect(0, 0, width, height);
 
     //font
@@ -207,8 +336,16 @@ button.addEventListener("click", function(){
             //page 1
             const page1 = createPage("page-1");
 
-            page1.fillStyle = "white";
-            textBox(page1, 540, 1080, 800, 400, data_text, showBounds);
+            page1.fillStyle = "black";
+            //textBox(page1, 540, 1080, 800, 400, data_text, showBounds);
+            let testLayout = new Layout(page1, 540, 1080, 800, 800, splitCharsRegex, showBounds);
+            testLayout.addText(data_text);
+            testLayout.addBox(100);
+            testLayout.addText("cats", 600, 100, .5);
+            testLayout.addBox(100);
+            testLayout.addText("rule", 400, -100, 2);
+            testLayout.calculateLayout();
+            testLayout.draw();
         });
     });
 });
