@@ -338,6 +338,7 @@ button.addEventListener("click", function(){
 
     // images to load
     const imagePreloads = [
+        "https://raw.githubusercontent.com/soupbanana/AO3_wrapped/refs/heads/main/1.png",
     ];
 
     // ensure font and images are loaded
@@ -360,6 +361,31 @@ button.addEventListener("click", function(){
             testLayout.addText("rule", 400, -100, 2);
             testLayout.calculateLayout();
             testLayout.draw();
+
+            //page 2
+            const page2 = createPage("page-2");
+            page2.drawImage(images[0], 0, 0, 1080, 1920);
+            page2.fillStyle = "white";
+            page2.fillRect(150, 540, 800, 1200);
+            page2.fillStyle = "black";
+            
+            let page2Layout = new Layout(page2, 540, 1130, 800, 1320, splitCharsRegex, showBounds);
+            page2Layout.addText("78", 800, 0, 4);
+            page2Layout.addText("That's the number of works you've visited this year, amounting to");
+            page2Layout.addBox(20, .5);
+            page2Layout.addText("954,521", 800, 0, 3);
+            page2Layout.addText("words", 800, 0, 1.5);
+            page2Layout.addBox(40, .5);
+            page2Layout.addText("that's a number of words. a pretty good number actually, idk. soooooooooo mnay. proud of you <3", 800, 0, .8);
+            page2Layout.addBox(40, 1);
+            page2Layout.addText("the longest one was");
+            page2Layout.addText("Fic Name - good one", 800, 0, 1.5);
+            page2Layout.addText("by Fick Arthur");
+            page2Layout.addBox(20, .5);
+            page2Layout.addText("with 237,628 words");
+            page2Layout.addText("that's also a number of words", 800, 0, .8);
+            page2Layout.calculateLayout();
+            page2Layout.draw();
         });
     });
 });
