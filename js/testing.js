@@ -171,13 +171,13 @@ class Layout {
         return this.boxes;
     };
     // add a spacing box
-    addBox(height, xOffset=0, stretch=0){
+    addBox(height, stretch=0, xOffset=0){
         const box = new layoutBox(this.ctx, xOffset, this.width, height, this.showBounds, stretch);
         this.boxes.push(box);
     };
     // add a text box
-    addText(text, width = this.width, xOffset=0, relativeSize = 1, splitCharsRegex = this.splitCharsRegex){
-        const textBox = new layoutText(this.ctx, width, text, xOffset, splitCharsRegex, relativeSize, this.showBounds);
+    addText(text, width = this.width, xOffset=0, relativeSize = 1, stretch=0, splitCharsRegex = this.splitCharsRegex){
+        const textBox = new layoutText(this.ctx, width, text, xOffset, splitCharsRegex, relativeSize, this.showBounds, stretch);
         this.boxes.push(textBox);
     };
     // get best layout
@@ -185,22 +185,31 @@ class Layout {
         // get best font size for each textbox
         for (let size=1;size<this.height;size++){
             let totalHeight = 0;
+            let totalStretch = 0;
             for (const box of this.boxes){
                 totalHeight += box.getHeight(size);
+                totalStretch += box.stretch;
             };
             if (totalHeight>this.height){
                 break;
             };
             this.layoutHeight = totalHeight;
             this.fontSize = size;
+            this.totalStretch = totalStretch;
         };
         // translate heights into actual coordinates
         let slack = this.height - this.layoutHeight;
-        let spacing = slack/(this.boxes.length);
-        let currentY = this.y - (this.height/2) + spacing/2;
+        let currentY = this.y - (this.height/2);
+        let spacing;
+        if (this.totalStretch > 0){
+            spacing = slack/this.totalStretch;
+        } else {
+            spacing = slack;
+            currentY += spacing/2;
+        };
         for (const box of this.boxes){
-            box.setCoords(this.x, currentY + box.height/2);
-            currentY += box.height + spacing;
+            box.setCoords(this.x, currentY + box.height/2 + spacing * box.stretch/2);
+            currentY += box.height + spacing * box.stretch;
         };
     };
     // draw all boxes
@@ -218,6 +227,8 @@ class Layout {
 class layoutBox {
     x;
     y;
+    testSize;
+    size;
     constructor(ctx, xOffset, width, height, showBounds, stretch){
         this.ctx = ctx;
         this.xOffset = xOffset;
@@ -227,6 +238,8 @@ class layoutBox {
         this.stretch = stretch;
     };
     getHeight(size){
+        this.size = this.testSize;
+        this.testSize = size;
         return this.height;
     };
     setCoords(x, y){
@@ -254,13 +267,14 @@ class layoutText {
     testHeight;
     lines;
     testLines;
-    constructor(ctx, width, text, xOffset, splitCharsRegex, relativeSize, showBounds){
+    constructor(ctx, width, text, xOffset, splitCharsRegex, relativeSize, showBounds, stretch){
         this.ctx = ctx;
         this.width = width;
         [this.words, this.wordWidths, this.spacers, this.spacerWidths] = splitIntoWords(ctx, text, splitCharsRegex);
         this.xOffset = xOffset;
         this.relativeSize = relativeSize;
         this.showBounds = showBounds;
+        this.stretch = stretch;
     }
     getHeight(baseFontSize){
         this.lines = this.testLines;
