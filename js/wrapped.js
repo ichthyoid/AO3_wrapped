@@ -1,3 +1,312 @@
+// #DATA FUNCTIONS
+function filterCol(data, colNames, colName, filter){
+    let colNum = colNames.indexOf(colName);
+    let filteredData = [];
+    data.forEach(function(column){
+        if (column[colNum] == filter){
+            filteredData.push(column);
+        };
+    });
+    return filteredData;
+};
+
+function sumCol(data, colNames, colName){
+    let colNum = colNames.indexOf(colName);
+    let total = 0;
+    data.forEach(function(column){
+        total += Number(column[colNum]);
+    });
+    return total;
+};
+
+function rankCol(data, colNames, colName){
+    let colNum = colNames.indexOf(colName);
+    let dataMap = new Map();
+    data.forEach(function(work){
+        let workData = work[colNum].split(",");
+        for (const e of workData){
+            if (e != "" && dataMap.has(e)){
+                dataMap.set(e, dataMap.get(e) + 1);
+            } else {
+                dataMap.set(e, 1);
+            };
+        };
+    });
+    let dataSorted = [...dataMap.entries()].sort((a,b) => b[1] - a[1]);
+    return dataSorted;
+};
+
+function rankWorks(data, colNames, rankCol, labelCol){
+    const rankColNum = colNames.indexOf(rankCol);
+    const labelColNum = colNames.indexOf(labelCol);
+    const dataList = [];
+    data.forEach(function(work){
+        let workData = Number(work[rankColNum]);
+        let workLabel = work[labelColNum];
+        dataList.push([workLabel, workData]);
+    });
+    const dataSorted = dataList.sort((a,b) => b[1] - a[1]);
+    return dataSorted;
+};
+
+// #TEXT FUNCTIONS
+function formatList(list){
+    let out = [];
+    for (const item of list){
+        out.push(item[0] + " (" + item[1] + ")");
+    };
+    return out.join(", ");
+};
+
+//format number
+function formatNumber(num){
+    return new Intl.NumberFormat("en-US").format(
+        Number(num),
+    );
+};
+
+// set font size
+function fontSize(ctx, size){
+    let fontData = ctx.font.split(" ");
+    ctx.font = String(size) + "px " + fontData[1];
+};
+
+// ##LINE BREAKING
+const splitCharsRegex = / |\/|-|:|[^ ]\([^)]|\)/;
+// find best line breaks for a given line width
+function breakLines(words, wordWidths, spacers, spacerWidths, size, lineWidth){
+    let count = wordWidths.length;
+    let offsets = [0];
+    spacerWidths.push(0);
+    spacers.push("");
+    for (let k=0; k<count;k++){
+        offsets.push(offsets.at(-1) + ((wordWidths[k] + spacerWidths[k])*size));
+    };
+    let minima = [0].concat(Array(count).fill(Infinity));
+    let breaks = Array(count + 1).fill(0);
+    for (let lineStart=0; lineStart<count; lineStart++){
+        let lineEnd = lineStart+1;
+        while (lineEnd <= count){
+            let currentLine = offsets[lineEnd] - offsets[lineStart] - spacerWidths[lineStart+1];
+            if (currentLine > lineWidth){
+                break;
+            };
+            let cost = minima[lineStart] + Math.pow(lineWidth-currentLine,2);
+            if (cost < minima[lineEnd]){
+                minima[lineEnd] = cost;
+                breaks[lineEnd] = lineStart;
+            }
+            lineEnd += 1;
+        };
+    };
+    let lines = [];
+    let lineEnd = count;
+    while (lineEnd>0){
+        let lineStart = breaks[lineEnd];
+        let line = "";
+        for (let wordIdx = lineStart; wordIdx < lineEnd; wordIdx++){
+            line += words[wordIdx] + spacers[wordIdx];
+        };
+        line = line.trim();
+        lines.push(line);
+        lineEnd = lineStart;
+    }
+    return lines.reverse();
+};
+
+// find best font size and line breaks to fit text into a box
+function fitLines(words, wordWidths, spacers, spacerWidths, width, height){
+    let lines = [];
+    let size;
+    for (size=1;size<height;size+=1){
+        let newLines = breakLines(words, wordWidths, spacers, spacerWidths, size, width);
+        if (newLines.length * size>height || newLines.length < lines.length){
+            break;
+        }
+        lines = newLines;
+    };
+    return lines;
+};
+
+// split text into words by potential line breaking characters
+function splitIntoWords(ctx, text, splitCharsRegex){
+    fontSize(ctx, 1);
+    let words = [];
+    let spacers = [];
+    let nextSplit = text.search(splitCharsRegex);
+    while (nextSplit != -1) {
+        if (text.charAt(nextSplit) == " "){
+            words.push(text.slice(0, nextSplit));
+            spacers.push(text.slice(nextSplit,nextSplit+1));
+        } else {
+            words.push(text.slice(0, nextSplit+1));
+            spacers.push("");
+        };
+        text = text.slice(nextSplit+1);
+        nextSplit = text.search(splitCharsRegex);
+    };
+    if (text != ""){
+        words.push(text);
+    };
+    // get length of each word and spacer
+    let wordWidths = [];
+    let spacerWidths = [];
+    for (const word of words){
+        wordWidths.push(ctx.measureText(word).width);
+    };
+    const spacerMap = new Map();
+    spacerMap.set(" ", ctx.measureText(" ").width);
+    for (const spacer of spacers){
+        if (spacerMap.has(spacer)){
+            spacerWidths.push(spacerMap.get(spacer));
+        } else {
+            let spacerWidth = ctx.measureText(spacer).width;
+            spacerMap.set(spacer, spacerWidth);
+            spacerWidths.push(spacerWidth);
+        };
+    };
+    return [words, wordWidths, spacers, spacerWidths];
+};
+
+// draw text in a box
+function textBox(ctx, x, y, width, height, text, showBounds=false, breakLines=true){
+    // store current canvas context
+    ctx.save();
+    // box to preview area text may take up
+    if (showBounds) {
+        ctx.strokeStyle = "gray";
+        ctx.strokeRect(x - width/2, y - height/2, width, height);
+    }
+    let textLines;
+    if (breakLines){
+        let [words, wordWidths, spacers, spacerWidths] = splitIntoWords(ctx, text, splitCharsRegex);
+        textLines = fitLines(words, wordWidths, spacers, spacerWidths, width, height);
+    } else {
+        textLines = String(text).split("\n");
+    };
+    // draw text
+    fontSize(ctx, height);
+    let maxWidth = 0;
+    for (const line of textLines){
+        const lineSize = ctx.measureText(line);
+        maxWidth = Math.max(maxWidth, lineSize.width);
+    };
+    let size = Math.min(height / textLines.length, height * (width / maxWidth));
+    fontSize(ctx, size);
+    ctx.textBaseline = "middle";
+    for (const [index, line] of textLines.entries()){
+        const lineSize = ctx.measureText(line);
+        ctx.fillText(line, x - lineSize.width/2, y - size * (textLines.length/2 - index - 1/2));
+    };
+    ctx.restore();
+};
+
+// #COMMENTS
+function catComment(map, value, defaultComment){
+    if (map.has(value)){
+        return map.get(value);
+    } else {
+        return defaultComment
+    };
+};
+
+const tagComments = new Map([
+    ["Alternate Universe", "Let's escape canon for a second."],
+    ["Fluff", "We all need our daily does of sugar."],
+    ["Angst", "...Are you okay friend?"],
+    ["Sexual Content", "Bonk??"],
+    ["Sex", "Bonk??"],
+    ["Smut", "Bonk??"],
+    ["Anal Sex", "Bonk??"],
+    ["Hurt/Comfort", "...emphasis on /Comfort/."],
+    ["Humor", "Better laugh than cry, right?"],
+    ["Crack", "Better laugh than cry, right?"],
+    ["Established Relationship", "Ah yes, we love the domesticity."],
+    ["One Shot", "Make it short!"],
+    ["Slow burn", "Nothing like this delicious torture."],
+    ["Pining", "Nothing like this delicious torture."],
+    ["Happy Ending", "We all need the happy ending."],
+    ["Angst with a Happy Ending", "We all need the happy ending."],
+    ["Plot What Plot/Porn Without Plot", "Who needs plot?"],
+    ["Fluff and Angst", "Because why not both?"],
+    ["Fluff and Smut", "Because why not both?"],
+    ["Enemies to Lovers", "Ohhh you wanna kiss me so bad."],
+    ["Alternate Universe - College/University", "An entire world of fiction, and this is where you go"],
+    ["University", "An entire world of fiction, and this is where you go"],
+    ["Canon Compliant", "An entire world of fiction, and this is where you go"],
+    ["Alpha/Beta/Omega Dynamics", "There are two wolves inside you, and they like it there"]
+]);
+
+const ratingComments = new Map([
+   ["Explicit", "no judging."],
+   ["Mature", "good for you!"],
+   ["Teen And Up Audiences", "Jesus is proud."],
+   ["General Audiences", "very vanilla of you."],
+   ["Not Rated", "how???"]
+]);
+
+function numComment(list, num){
+    for (const comment of list){
+        if (num < comment[0]){
+            return comment[1];
+        };
+    };
+};
+
+const workComments = [
+    [5000, "You're more of a short story kind of person."],
+    [50000, "Not bad, that's the average length of a novella!"],
+    [100000, "That's basically the length of one of the Golden Compass books!"],
+    [200000, "Good job, you've basically read the Iliad!"],
+    [Infinity, "Wow... this one is longer than your average novel!"]
+];
+
+const wordsComments = [
+    [50000, "Not much of a reader, are you?"],
+    [120000, "That's equivalent to a whole novel!"],
+    [250000, "That's almost Crime and Punishment!"],
+    [320000, "Look at that, that could be an A Song of Ice and Fire book!"],
+    [450000, "You've almost finished the Earthsea series"],
+    [600000, "That's almost the equivalent of the Lord of the Ring series!"],
+    [1000000, "That's almost the equivalent of the first three Stormlight Archive books!"],
+    [1800000, "That's almost the equivalent of the Song of Ice and Fire series!"],
+    [4400000, "That's almost the equivalent of the Wheel of Time!"],
+    [17000000, "That's more than the Wheel of Time!"],
+    [Infinity, "Wow, that's more than the Wandering Inn!"]
+];
+
+// #IMAGE FUNCTIONS
+function centeredImage(ctx, img, x, y, width, height){
+    ctx.drawImage(img, x-width/2, y-height/2, width, height)
+};
+
+function createPage(pageId){
+    const p = document.getElementById(pageId);
+    p.style.display = "inline";
+    const page = p.getContext("2d");
+    
+    page.fillStyle = "black";
+    page.fillRect(0, 0, 1080, 1920);
+
+    page.fillStyle = "white";
+    page.font = "10px league_spartan_bold";
+    return page;
+};
+
+const loadImage = async src => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+};
+
+const imagePreloads = [
+    "https://raw.githubusercontent.com/soupbanana/AO3_wrapped/refs/heads/main/1.png",
+    "https://raw.githubusercontent.com/soupbanana/AO3_wrapped/refs/heads/main/2.png",
+    "https://raw.githubusercontent.com/soupbanana/AO3_wrapped/refs/heads/main/3.png",
+    "https://raw.githubusercontent.com/soupbanana/AO3_wrapped/refs/heads/main/4.png",
+];
+
 const button = document.getElementById("confirm");
 button.addEventListener("click", function(){
     const year = document.getElementById("target-year").value;
@@ -47,261 +356,24 @@ button.addEventListener("click", function(){
         });
     };
 
-    // data functions
-    function filterCol(data, colName, filter){
-        let colNum = colNames.indexOf(colName);
-        let filteredData = [];
-        data.forEach(function(column){
-            if (column[colNum] == filter){
-                filteredData.push(column);
-            };
-        });
-        return filteredData;
-    };
-
-    function sumCol(data, colName){
-        let colNum = colNames.indexOf(colName);
-        let total = 0;
-        data.forEach(function(column){
-            total += Number(column[colNum]);
-        });
-        return total;
-    };
-
-    function rankCol(data, colName){
-        let colNum = colNames.indexOf(colName);
-        let dataMap = new Map();
-        data.forEach(function(work){
-            let workData = work[colNum].split(",");
-            for (const e of workData){
-                if (e != "" && dataMap.has(e)){
-                    dataMap.set(e, dataMap.get(e) + 1);
-                } else {
-                    dataMap.set(e, 1);
-                };
-            };
-        });
-        let dataSorted = [...dataMap.entries()].sort((a,b) => b[1] - a[1]);
-        return dataSorted;
-    };
-
-    function rankWorks(data, rankCol, labelCol){
-        const rankColNum = colNames.indexOf(rankCol);
-        const labelColNum = colNames.indexOf(labelCol);
-        const dataList = [];
-        data.forEach(function(work){
-            let workData = Number(work[rankColNum]);
-            let workLabel = work[labelColNum];
-            dataList.push([workLabel, workData]);
-        });
-        const dataSorted = dataList.sort((a,b) => b[1] - a[1]);
-        return dataSorted;
-    };
-
-    function formatList(list){
-        let out = [];
-        for (const item of list){
-            out.push(item[0] + " (" + item[1] + ")");
-        };
-        return out.join(", ");
-    };
-
-    // draw functions
-    function fontSize(ctx, size){
-        let fontData = ctx.font.split(" ");
-        ctx.font = String(size) + "px " + fontData[1];
-    };
-
-    function centeredImage(ctx, img, x, y, width, height){
-        ctx.drawImage(img, x-width/2, y-height/2, width, height)
-    };
-
-    function shortest(words, wordWidths, spacers, spacerWidths, size, lineWidth){
-        let count = wordWidths.length;
-        let offsets = [0];
-        spacerWidths.push(0);
-        spacers.push("");
-        for (let k=0; k<count;k++){
-            offsets.push(offsets.at(-1) + ((wordWidths[k] + spacerWidths[k])*size));
-        };
-        let minima = [0].concat(Array(count).fill(Infinity));
-        let breaks = Array(count + 1).fill(0);
-        for (let i=0; i<count; i++){
-            let j = i+1;
-            while (j<= count){
-                let w = offsets[j] - offsets[i] + j-i-1;
-                if (w>lineWidth){
-                    break;
-                };
-                let cost = minima[i] + Math.pow(lineWidth-w,2);
-                if (cost < minima[j]){
-                    minima[j] = cost;
-                    breaks[j] = i;
-                }
-                j += 1;
-            };
-        };
-        let lines = [];
-        let j = count;
-        while (j>0){
-            let i = breaks[j];
-            let line = "";
-            for (let l=i;l<j;l++){
-                line += words[l] + spacers[l];
-            };
-            line = line.trim();
-            lines.push(line);
-            j = i;
-        }
-        return lines.reverse();
-    };
-
-    function testLines(words, wordWidths, spacers, spacerWidths, width, height){
-        let lines = [];
-        let size;
-        for (size=1;size<height;size+=1){
-            let newLines = shortest(words, wordWidths, spacers, spacerWidths, size, width);
-            if (newLines.length * size>height || newLines.length < lines.length){
-                break;
-            }
-            lines = newLines;
-        };
-        return lines;
-    };
-    //characters to split lines at and their penalties
-    /*const splitChars = new Map();
-    splitChars.set(" ", 1.1)
-    splitChars.set("/", 1);
-    splitChars.set("-", 1);
-    splitChars.set(":", 1);
-    splitChars.set(")", 1);
-    splitChars.set("(", 1);*/
-    const splitCharsRegex = / |\/|-|:|[^ ]\([^)]|\)/;
-
-    function textBox(ctx, x, y, width, height, text, fill, breakLines = true){
-        // store current fill color
-        let prevFill = ctx.fillStyle;
-        // box to preview area text may take up
-        if (fill) {
-            ctx.fillStyle = "gray";
-            ctx.fillRect(x - width/2, y - height/2, width, height);
-        }
-        ctx.fillStyle = prevFill;
-        ctx.textBaseline = "middle";
-        let textLines;
-        if (breakLines){
-            fontSize(ctx, 1);
-            
-            // split text into words
-            //let words = String(text).split(/ |\//g);
-            //let words = String(text).split(" ");
-            let words = [];
-            let spacers = [];
-            let nextSplit = text.search(splitCharsRegex);
-            while (nextSplit != -1) {
-                words.push(text.slice(0, nextSplit));
-                spacers.push(text.slice(nextSplit,nextSplit+1));
-                text = text.slice(nextSplit+1);
-                nextSplit = text.search(splitCharsRegex);
-            };
-            
-            if (text != ""){
-                words.push(text);
-            };
-            // get length of each word and spacer
-            let wordWidths = [];
-            let spacerWidths = [];
-            for (const word of words){
-                wordWidths.push(ctx.measureText(word).width);
-            };
-            const spacerMap = new Map();
-            spacerMap.set(" ", ctx.measureText(" ").width);
-            for (const spacer of spacers){
-                if (spacerMap.has(spacer)){
-                    spacerWidths.push(spacerMap.get(spacer));
-                } else {
-                    let spacerWidth = ctx.measureText(spacer).width;
-                    spacerMap.set(spacer, spacerWidth);
-                    spacerWidths.push(spacerWidth);
-                };
-            };
-            textLines = testLines(words, wordWidths, spacers, spacerWidths, width, height);
-        } else {
-            textLines = String(text).split("\n");
-        };
-        // draw text
-        fontSize(ctx, height);
-        let maxWidth = 0;
-        for (const line of textLines){
-            const lineSize = ctx.measureText(line);
-            maxWidth = Math.max(maxWidth, lineSize.width);
-        };
-        let size = Math.min(height / textLines.length, height * (width / maxWidth));
-        fontSize(ctx, size);
-        for (const [index, line] of textLines.entries()){
-            const lineSize = ctx.measureText(line);
-            //ctx.fillText(line, x - lineSize.width/2, y + height - size * index - lineSize.actualBoundingBoxAscent - lineSize.actualBoundingBoxDescent);
-            //ctx.fillText(line, x - lineSize.width/2, y + height/2 - size * index - (height-(size*textLines.length))/2);
-            ctx.fillText(line, x - lineSize.width/2, y - size * (textLines.length/2 - index - 1/2));
-        };
-    };
-
-    //format number
-    function formatNumber(num){
-        return new Intl.NumberFormat("en-US").format(
-            Number(num),
-        );
-    };
-
     // filter data
     if (year != ""){
-        data = filterCol(data, "visit_year", year);
+        data = filterCol(data, colNames, "visit_year", year);
     };
-    data = filterCol(data, "marked_for_later", "");
+    data = filterCol(data, colNames, "marked_for_later", "");
 
     // generate summary stats
     const summary = new Map();
-    summary.set("words", sumCol(data, "words"));
+    summary.set("words", sumCol(data, colNames, "words"));
     summary.set("works", data.length);
-    summary.set("relationships", rankCol(data, "relationships"));
-    summary.set("characters", rankCol(data, "characters"));
-    summary.set("tags", rankCol(data, "freeform"));
-    summary.set("fandoms", rankCol(data, "fandom"));
-    summary.set("authors", rankCol(data, "author"));
-    summary.set("ratings", rankCol(data, "rating"));
-    summary.set("words_title", rankWorks(data, "words", "title"));
-    summary.set("words_author", rankWorks(data, "words", "author"));
-    //document.getElementById("output-text").innerText = formatList(summary.get("authors"));
-    
-    // image functions
-    function createPage(pageId){
-        const p = document.getElementById(pageId);
-        p.style.display = "inline";
-        const page = p.getContext("2d");
-        
-        //background
-        page.fillStyle = "black";
-        page.fillRect(0, 0, 1080, 1920);
-
-        page.fillStyle = "white";
-        page.font = "10px league_spartan_bold";
-        return page;
-    };
-
-    const imagePreloads = [
-        "https://raw.githubusercontent.com/ichthyoid/AO3_wrapped/refs/heads/main/1.png",
-        "https://raw.githubusercontent.com/ichthyoid/AO3_wrapped/refs/heads/main/2.png",
-        "https://raw.githubusercontent.com/ichthyoid/AO3_wrapped/refs/heads/main/3.png",
-        "https://raw.githubusercontent.com/ichthyoid/AO3_wrapped/refs/heads/main/4.png",
-    ];
-
-    const loadImage = async src => {
-        const img = new Image();
-        img.src = src;
-        await img.decode();
-        return img;
-    };
-
+    summary.set("relationships", rankCol(data, colNames, "relationships"));
+    summary.set("characters", rankCol(data, colNames, "characters"));
+    summary.set("tags", rankCol(data, colNames, "freeform"));
+    summary.set("fandoms", rankCol(data, colNames, "fandom"));
+    summary.set("authors", rankCol(data, colNames, "author"));
+    summary.set("ratings", rankCol(data, colNames, "rating"));
+    summary.set("words_title", rankWorks(data, colNames, "words", "title"));
+    summary.set("words_author", rankWorks(data, colNames, "words", "author"));
 
     document.fonts.load("12px league_spartan_bold").then(font => {
         Promise.all(imagePreloads.map(loadImage)).then(images => {
@@ -311,6 +383,9 @@ button.addEventListener("click", function(){
             //page 1
             const page1 = createPage("page-1");
             page1.drawImage(images[0], 0, 0, 1080, 1920);
+            //patch over date
+            page1.fillStyle = "white";
+            page1.fillRect(440, 260, 200, 80);
 
             page1.fillStyle = "black";
             textBox(page1, 540, 300, 180, 80, year, showBounds, false);
@@ -319,7 +394,7 @@ button.addEventListener("click", function(){
             textBox(page1, 540, 950, 800, 150, formatNumber(summary.get("words")), showBounds, false);
             page1.fillStyle = "black";
             textBox(page1, 540, 1080, 300, 100, "words", showBounds, false);
-            textBox(page1, 540, 1240, 600, 200, "that's a number of words.", showBounds);
+            textBox(page1, 540, 1240, 600, 200, numComment(wordsComments, summary.get("words")), showBounds);
             
             //longest work
             page1.fillStyle = red;
@@ -327,7 +402,7 @@ button.addEventListener("click", function(){
             page1.fillStyle = "black";
             textBox(page1, 540, 1610, 800, 80, "by " + summary.get("words_author")[0][0], showBounds);
             textBox(page1, 540, 1680, 800, 50, "with " + formatNumber(summary.get("words_title")[0][1]) + " words", showBounds, false);
-            textBox(page1, 540, 1760, 500, 100, "that's also a number of words", showBounds);
+            textBox(page1, 540, 1760, 500, 100, numComment(workComments, summary.get("words_title")[0][1]), showBounds);
 
             //page 2
             const page2 = createPage("page-2");
@@ -371,7 +446,6 @@ button.addEventListener("click", function(){
             for (let author of topAuthors){
                 topAuthorsNames.push(author[0]);
             };
-            page3.fillStyle = "black";
             textBox(page3, 540, 1560, 850, 350, topAuthorsNames.join("\n"), showBounds, false);
 
             //page 4
@@ -380,13 +454,15 @@ button.addEventListener("click", function(){
 
             //top 4 tags
             page4.fillStyle = red;
-            textBox(page4, 740, 470, 600, 150, summary.get("tags")[0][0], showBounds);
+            textBox(page4, 740, 440, 600, 150, summary.get("tags")[0][0], showBounds);
             textBox(page4, 800, 880, 500, 100, summary.get("tags")[1][0], showBounds);
             textBox(page4, 750, 1170, 500, 100, summary.get("tags")[2][0], showBounds);
             textBox(page4, 600, 1420, 500, 100, summary.get("tags")[3][0], showBounds);
-            //top 4 tags, number of fics
+            //top tag comment
             page4.fillStyle = "black";
-            textBox(page4, 740, 580, 500, 50, summary.get("tags")[0][1] + " fics", showBounds, false);
+            textBox(page4, 740, 640, 400, 120, catComment(tagComments, summary.get("tags")[0][0], "Never gets old."), showBounds);
+            //top 4 tags, number of fics
+            textBox(page4, 740, 550, 500, 50, summary.get("tags")[0][1] + " fics", showBounds, false);
             textBox(page4, 800, 970, 500, 50, summary.get("tags")[1][1] + " fics", showBounds, false);
             textBox(page4, 750, 1260, 500, 50, summary.get("tags")[2][1] + " fics", showBounds, false);
             textBox(page4, 600, 1500, 500, 50, summary.get("tags")[3][1] + " fics", showBounds, false);
@@ -395,7 +471,7 @@ button.addEventListener("click", function(){
             page4.fillStyle = "white";
             textBox(page4, 290, 1795, 400, 100, summary.get("ratings")[0][0], showBounds);
             page4.fillStyle = "black";
-            textBox(page4, 800, 1795, 430, 130, "thats " + summary.get("ratings")[0][1] + " works, wowzers", showBounds);
+            textBox(page4, 800, 1795, 430, 100, "thats " + summary.get("ratings")[0][1] + " works, " + catComment(ratingComments, summary.get("ratings")[0][0], "I'm not sure what to say"), showBounds);
         });
     });
 });
