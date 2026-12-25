@@ -169,7 +169,7 @@ function splitIntoWords(ctx, text, splitCharsRegex){
 };
 
 // draw text in a box
-function textBox(ctx, x, y, width, height, text, showBounds=false, breakLines=true){
+function textBox(ctx, x, y, width, height, text, showBounds=false, breakLines=true, fillStyle=ctx.fillStyle, align='center'){
     // store current canvas context
     ctx.save();
     // box to preview area text may take up
@@ -185,6 +185,7 @@ function textBox(ctx, x, y, width, height, text, showBounds=false, breakLines=tr
         textLines = String(text).split("\n");
     };
     // draw text
+    ctx.fillStyle = fillStyle;
     fontSize(ctx, height);
     let maxWidth = 0;
     for (const line of textLines){
@@ -193,10 +194,20 @@ function textBox(ctx, x, y, width, height, text, showBounds=false, breakLines=tr
     };
     let size = Math.min(height / textLines.length, height * (width / maxWidth));
     fontSize(ctx, size);
-    ctx.textBaseline = "middle";
+    ctx.textBaseline = 'middle';
     for (const [index, line] of textLines.entries()){
         const lineSize = ctx.measureText(line);
-        ctx.fillText(line, x - lineSize.width/2, y - size * (textLines.length/2 - index - 1/2));
+        switch (align){
+            case 'center':
+                ctx.fillText(line, x - lineSize.width/2, y - size * (textLines.length/2 - index - 1/2));
+                break;
+            case 'left':
+                ctx.fillText(line, x - width/2, y - size * (textLines.length/2 - index - 1/2));
+                break;
+            case 'right':
+                ctx.fillText(line, x + width/2 - lineSize.width, y - size * (textLines.length/2 - index - 1/2));
+        };
+        
     };
     ctx.restore();
 };
@@ -211,26 +222,26 @@ function catComment(map, value, defaultComment){
 };
 
 const tagComments = new Map([
-    ["Alternate Universe", "Let's escape canon for a second."],
-    ["Fluff", "We all need our daily does of sugar."],
+    ["Alternate Universe", "Let's escape canon for a second"],
+    ["Fluff", "We all need our daily dose of sugar"],
     ["Angst", "...Are you okay friend?"],
     ["Sexual Content", "Bonk??"],
     ["Sex", "Bonk??"],
     ["Smut", "Bonk??"],
     ["Anal Sex", "Bonk??"],
-    ["Hurt/Comfort", "...emphasis on /Comfort/."],
+    ["Hurt/Comfort", "...emphasis on /Comfort/"],
     ["Humor", "Better laugh than cry, right?"],
     ["Crack", "Better laugh than cry, right?"],
-    ["Established Relationship", "Ah yes, we love the domesticity."],
+    ["Established Relationship", "Ah yes, we love the domesticity"],
     ["One Shot", "Make it short!"],
-    ["Slow burn", "Nothing like this delicious torture."],
-    ["Pining", "Nothing like this delicious torture."],
-    ["Happy Ending", "We all need the happy ending."],
-    ["Angst with a Happy Ending", "We all need the happy ending."],
+    ["Slow burn", "Nothing like this delicious torture"],
+    ["Pining", "Nothing like this delicious torture"],
+    ["Happy Ending", "We all need the happy ending"],
+    ["Angst with a Happy Ending", "We all need the happy ending"],
     ["Plot What Plot/Porn Without Plot", "Who needs plot?"],
     ["Fluff and Angst", "Because why not both?"],
     ["Fluff and Smut", "Because why not both?"],
-    ["Enemies to Lovers", "Ohhh you wanna kiss me so bad."],
+    ["Enemies to Lovers", "Ohhh you wanna kiss me so bad"],
     ["Alternate Universe - College/University", "An entire world of fiction, and this is where you go"],
     ["University", "An entire world of fiction, and this is where you go"],
     ["Canon Compliant", "An entire world of fiction, and this is where you go"],
@@ -238,10 +249,10 @@ const tagComments = new Map([
 ]);
 
 const ratingComments = new Map([
-   ["Explicit", "no judging."],
+   ["Explicit", "no judging"],
    ["Mature", "good for you!"],
-   ["Teen And Up Audiences", "Jesus is proud."],
-   ["General Audiences", "very vanilla of you."],
+   ["Teen And Up Audiences", "Jesus is proud"],
+   ["General Audiences", "very vanilla of you"],
    ["Not Rated", "how???"]
 ]);
 
@@ -254,7 +265,7 @@ function numComment(list, num){
 };
 
 const workComments = [
-    [5000, "You're more of a short story kind of person."],
+    [5000, "You're more of a short story kind of person"],
     [50000, "Not bad, that's the average length of a novella!"],
     [100000, "That's basically the length of one of the Golden Compass books!"],
     [200000, "Good job, you've basically read the Iliad!"],
@@ -266,7 +277,7 @@ const wordsComments = [
     [120000, "That's equivalent to a whole novel!"],
     [250000, "That's almost Crime and Punishment!"],
     [320000, "Look at that, that could be an A Song of Ice and Fire book!"],
-    [450000, "You've almost finished the Earthsea series"],
+    [450000, "You've almost finished the Earthsea series!"],
     [600000, "That's almost the equivalent of the Lord of the Ring series!"],
     [1000000, "That's almost the equivalent of the first three Stormlight Archive books!"],
     [1800000, "That's almost the equivalent of the Song of Ice and Fire series!"],
@@ -389,17 +400,13 @@ button.addEventListener("click", function(){
 
             page1.fillStyle = "black";
             textBox(page1, 540, 300, 180, 80, year, showBounds, false);
-            page1.fillStyle = red;
-            textBox(page1, 540, 560, 800, 200, formatNumber(summary.get("works")), showBounds, false);
-            textBox(page1, 540, 950, 800, 150, formatNumber(summary.get("words")), showBounds, false);
-            page1.fillStyle = "black";
+            textBox(page1, 540, 560, 800, 200, formatNumber(summary.get("works")), showBounds, false, red);
+            textBox(page1, 540, 950, 800, 150, formatNumber(summary.get("words")), showBounds, false, red);
             textBox(page1, 540, 1080, 300, 100, "words", showBounds, false);
             textBox(page1, 540, 1240, 600, 200, numComment(wordsComments, summary.get("words")), showBounds);
             
             //longest work
-            page1.fillStyle = red;
-            textBox(page1, 540, 1500, 800, 120, summary.get("words_title")[0][0], showBounds);
-            page1.fillStyle = "black";
+            textBox(page1, 540, 1500, 800, 120, summary.get("words_title")[0][0], showBounds, true, red);
             textBox(page1, 540, 1610, 800, 80, "by " + summary.get("words_author")[0][0], showBounds);
             textBox(page1, 540, 1680, 800, 50, "with " + formatNumber(summary.get("words_title")[0][1]) + " words", showBounds, false);
             textBox(page1, 540, 1760, 500, 100, numComment(workComments, summary.get("words_title")[0][1]), showBounds);
@@ -429,10 +436,9 @@ button.addEventListener("click", function(){
             page3.drawImage(images[2], 0, 0, 1080, 1920);
 
             //top 3 ships
-            page3.fillStyle = "black";
-            textBox(page3, 450, 400, 800, 150, summary.get("relationships")[0][0], showBounds);
-            textBox(page3, 720, 600, 600, 150, summary.get("relationships")[1][0], showBounds);
-            textBox(page3, 880, 800, 350, 100, summary.get("relationships")[2][0], showBounds);
+            textBox(page3, 450, 400, 800, 150, summary.get("relationships")[0][0], showBounds, true, "black", "left");
+            textBox(page3, 720, 600, 600, 150, summary.get("relationships")[1][0], showBounds, true, "black", "left");
+            textBox(page3, 880, 800, 350, 100, summary.get("relationships")[2][0], showBounds, true, "black", "left");
 
             //top 3 ships, number of fics
             page3.fillStyle = "white";
@@ -460,7 +466,7 @@ button.addEventListener("click", function(){
             textBox(page4, 600, 1420, 500, 100, summary.get("tags")[3][0], showBounds);
             //top tag comment
             page4.fillStyle = "black";
-            textBox(page4, 740, 640, 400, 120, catComment(tagComments, summary.get("tags")[0][0], "Never gets old."), showBounds);
+            textBox(page4, 740, 640, 400, 120, catComment(tagComments, summary.get("tags")[0][0], "Never gets old"), showBounds);
             //top 4 tags, number of fics
             textBox(page4, 740, 550, 500, 50, summary.get("tags")[0][1] + " fics", showBounds, false);
             textBox(page4, 800, 970, 500, 50, summary.get("tags")[1][1] + " fics", showBounds, false);
@@ -468,9 +474,7 @@ button.addEventListener("click", function(){
             textBox(page4, 600, 1500, 500, 50, summary.get("tags")[3][1] + " fics", showBounds, false);
             
             //top rating
-            page4.fillStyle = "white";
-            textBox(page4, 290, 1795, 400, 100, summary.get("ratings")[0][0], showBounds);
-            page4.fillStyle = "black";
+            textBox(page4, 290, 1795, 400, 100, summary.get("ratings")[0][0], showBounds, true, "white");
             textBox(page4, 800, 1795, 430, 100, "thats " + summary.get("ratings")[0][1] + " works, " + catComment(ratingComments, summary.get("ratings")[0][0], "I'm not sure what to say"), showBounds);
         });
     });
