@@ -1,5 +1,5 @@
 javascript:(function($){
-    /* version 1 */
+    /* version 1.1 */
     /* https://developer.mozilla.org/en-US/docs/Web/API/Window/btoa */
     function decodeB64(base64) {
         const binString = atob(base64);
@@ -24,6 +24,7 @@ javascript:(function($){
     const itemSep = ',';
     const lineSep = '\n';
     const autoNext = true;
+    const skipSummary = true;
     const mflText = 'Marked for Later';
     const visitPrefix = 'Last visited: ';
     const colNames = [
@@ -41,7 +42,6 @@ javascript:(function($){
         'relationships',
         'characters',
         'freeform',
-        'summary',
         'series_id',
         'series_num',
         'series_name',
@@ -58,7 +58,8 @@ javascript:(function($){
         'visit_month',
         'visit_year',
         'updates',
-        'visits'
+        'visits',
+        'summary'
     ];
     const colString = colNames.join('\t') + '\n';
 
@@ -125,7 +126,10 @@ javascript:(function($){
         let characters= textArray($(this).find('.tags > .characters'));
         let freeforms = textArray($(this).find('.tags > .freeforms'));
 
-        let summary = textArray($(this).find('.summary p'));
+        let summary = "";
+        if (!skipSummary){
+            summary = textArray($(this).find('.summary p'));
+        };
 
         let links = [];
         $(this).find('.series a').each(function(){
@@ -156,7 +160,7 @@ javascript:(function($){
         let visit_year = last_visit[2];
         let version = visit_data[1];
         let visit_count = visit_data[2].replace('once', 1).replaceAll(/[^\d]/g, '');
-        let work_stats = [id, title, author, fandoms, posted_day, posted_month, posted_year, rating, warnings, category, wip, relationships, characters, freeforms, summary, series_id, series_num, series_name, lang, words, chapters_curr, chapters_total, comments, kudos, bookmarks, hits, mfl, visit_day, visit_month, visit_year, version, visit_count];
+        let work_stats = [id, title, author, fandoms, posted_day, posted_month, posted_year, rating, warnings, category, wip, relationships, characters, freeforms, series_id, series_num, series_name, lang, words, chapters_curr, chapters_total, comments, kudos, bookmarks, hits, mfl, visit_day, visit_month, visit_year, version, visit_count, summary];
         work_stats = work_stats.map((a) => String(a).replaceAll(columnSep, ' ').replaceAll(lineSep, ' '));
         all_stats += work_stats.join(columnSep) + lineSep;
     });
