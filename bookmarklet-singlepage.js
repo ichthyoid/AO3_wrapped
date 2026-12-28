@@ -55,7 +55,7 @@ javascript:(function($){
             return val;
         }
     };
-    let works = $('.work[role="article"]');
+    let works = $('.work[role="article"]:Not(.deleted)');
     all_stats = '';
     works.each(function(i){
         let id = this.id.replace('work_', '');
