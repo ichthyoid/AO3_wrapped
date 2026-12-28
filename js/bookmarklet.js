@@ -42,6 +42,7 @@ javascript:(function($){
         'characters',
         'freeform',
         'summary',
+        'series_id',
         'series_num',
         'series_name',
         'language',
@@ -123,8 +124,13 @@ javascript:(function($){
 
         let summary = textArray($(this).find('.summary p'));
 
-        let series_num = $(this).find('.series strong').text().replaceAll(/[^\d]/g, '');
-        let series_name = $(this).find('.series a').text();
+        let links = [];
+        $(this).find('.series a').each(function(){
+            links.push($(this).attr('href').replaceAll(/[^\d]/g, ''));
+        });
+        let series_id = links.join(itemSep);
+        let series_num = textArray($(this).find('.series strong'));
+        let series_name = textArray($(this).find('.series a'));
 
         let lang = $(this).find('.stats > dd.language').text();
         let words = formatNum($(this).find('.stats > dd.words'));
@@ -147,7 +153,7 @@ javascript:(function($){
         let visit_year = last_visit[2];
         let version = visit_data[1];
         let visit_count = visit_data[2].replace('once', 1).replaceAll(/[^\d]/g, '');
-        let work_stats = [id, title, author, fandoms, posted_day, posted_month, posted_year, rating, warnings, category, wip, relationships, characters, freeforms, summary, series_num, series_name, lang, words, chapters_curr, chapters_total, comments, kudos, bookmarks, hits, mfl, visit_day, visit_month, visit_year, version, visit_count];
+        let work_stats = [id, title, author, fandoms, posted_day, posted_month, posted_year, rating, warnings, category, wip, relationships, characters, freeforms, summary, series_id, series_num, series_name, lang, words, chapters_curr, chapters_total, comments, kudos, bookmarks, hits, mfl, visit_day, visit_month, visit_year, version, visit_count];
         work_stats = work_stats.map((a) => a.replaceAll(columnSep, ' ').replaceAll(lineSep, ' '));
         all_stats += work_stats.join(columnSep) + lineSep;
     });
