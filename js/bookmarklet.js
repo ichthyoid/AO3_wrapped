@@ -94,6 +94,9 @@ javascript:(function($){
     let works = $('.work[role="article"]:Not(.deleted)');
     all_stats = '';
     works.each(function(i){
+        if($(this).find('.header').is('.mystery')){
+            return;
+        };
         let id = this.id.replace('work_', '');
         let head = $(this).find('.header > .heading:not(.fandoms) a');
         let title = $(head[0]).text();
@@ -154,7 +157,7 @@ javascript:(function($){
         let version = visit_data[1];
         let visit_count = visit_data[2].replace('once', 1).replaceAll(/[^\d]/g, '');
         let work_stats = [id, title, author, fandoms, posted_day, posted_month, posted_year, rating, warnings, category, wip, relationships, characters, freeforms, summary, series_id, series_num, series_name, lang, words, chapters_curr, chapters_total, comments, kudos, bookmarks, hits, mfl, visit_day, visit_month, visit_year, version, visit_count];
-        work_stats = work_stats.map((a) => a.replaceAll(columnSep, ' ').replaceAll(lineSep, ' '));
+        work_stats = work_stats.map((a) => String(a).replaceAll(columnSep, ' ').replaceAll(lineSep, ' '));
         all_stats += work_stats.join(columnSep) + lineSep;
     });
     
